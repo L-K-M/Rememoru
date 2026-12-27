@@ -170,16 +170,20 @@ public enum RestorePlanner {
             guard let match = matches[index] else { continue }
             let window = match.live
             let ref = WindowTarget(window)
+            // A minimized window with no Space and an offscreen frame
+            // can be captured without a display. Minimizing it again
+            // needs no coordinates. Still respect disconnected displays.
+            if saved.isMinimized == true {
+                if let display = saved.displayUUID, displayMap[display] == nil { continue }
+                if !window.isMinimized { steps.append(.setMinimized(ref, true)) }
+                continue
+            }
             guard let savedDisplay = saved.displayUUID,
                   let liveDisplay = displayMap[savedDisplay],
                   let snapDisplay = snapshot.displays.first(where: { $0.uuid == savedDisplay })
             else { continue }
             let liveSpace = live.space(id: window.spaceID)
 
-            if saved.isMinimized == true {
-                if !window.isMinimized { steps.append(.setMinimized(ref, true)) }
-                continue
-            }
             guard let savedSpace = snapshot.space(uuid: saved.spaceUUID), savedSpace.kind == .desktop,
                   let ordinal = snapshot.desktopOrdinal(ofSpace: savedSpace.uuid)
             else { continue }
