@@ -199,6 +199,21 @@ final class RestorePlannerTests: XCTestCase {
         XCTAssertEqual(steps.last, .focus(display: "D", .spaceOf(window: 1)))
     }
 
+    func testMinimizedWindowOutsideAllDisplaysCanStillBeMinimized() {
+        let outside = Rect(x: -3000, y: 30, w: 800, h: 600)
+        let captured = live(desktops: 1, windows: [
+            window(1, space: nil, frame: outside, minimized: true)
+        ])
+        var snap = SnapshotBuilder.build(from: captured, created: "")
+        snap.displays[0].activeSpaceUUID = nil
+        XCTAssertNil(snap.windows.first?.displayUUID)
+        let visible = live(desktops: 1, windows: [window(1, space: 1)])
+        let result = plan(snap, visible)
+        XCTAssertTrue(result.unmatched.isEmpty)
+        XCTAssertEqual(result.steps, [.setMinimized(WindowTarget(visible.windows[0]), true)])
+        XCTAssertTrue(plan(snap, captured).steps.isEmpty)
+    }
+
     func testMinimizedStateIsRestored() {
         var minimized = saved(1, on: "a")
         minimized.isMinimized = true
